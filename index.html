@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Тест: поверхностное натяжение и агрегатные состояния</title>
+<style>
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; background: #f7f8fa; }
+  h1 { font-size: 1.4rem; }
+  .q { background: #fff; border: 1px solid #e3e6ea; border-radius: 10px; padding: 1.1rem 1.3rem; margin: 1rem 0; }
+  .q h3 { margin: 0 0 .6rem; font-size: 1.02rem; }
+  label { display: block; margin: .35rem 0; cursor: pointer; }
+  input[type="text"] { font-size: 1rem; padding: .6rem .8rem; border: 1px solid #c8ccd1; border-radius: 8px; width: 100%; box-sizing: border-box; margin-top: .4rem; }
+  button { background: #2b6cb0; color: #fff; border: none; border-radius: 8px; padding: .7rem 1.4rem; font-size: 1rem; cursor: pointer; margin-top: .5rem; }
+  button:disabled { opacity: .5; cursor: default; }
+  button.secondary { background: #64748b; }
+  #namebox { background: #fff; border: 1px solid #e3e6ea; border-radius: 10px; padding: 1.2rem 1.4rem; margin: 1rem 0; }
+  #result { margin-top: 1.5rem; background: #fff; border: 1px solid #e3e6ea; border-radius: 10px; padding: 1.2rem 1.4rem; }
+  .correct { color: #1a7f37; }
+  .wrong { color: #b00020; }
+  .hidden { display: none; }
+  #status { margin-top: .6rem; font-size: .92rem; }
+</style>
+</head>
+<body>
+<h1>Тест по физике: поверхностное натяжение и агрегатные состояния</h1>
+<p id="info">15 вопросов. В конце — оценка по 5-балльной шкале и отправка результата учителю.</p>
+
+<div id="namebox">
+  <label for="name"><b>Твоё имя и фамилия</b> (будут видны в отчёте учителю)</label>
+  <input type="text" id="name" placeholder="Например: Иванов Иван">
+</div>
+
+<div id="quiz"></div>
+<button id="submit" onclick="grade()">Проверить</button>
+<div id="result" class="hidden"></div>
+
+<!-- Форма отправки: FormSubmit, адрес учителя — ниже -->
+<form id="to-teacher" class="hidden" action="https://formsubmit.co/shdimanshediman@gmail.com" method="POST">
+  <input type="hidden" name="Имя" id="f-name">
+  <input type="hidden" name="Правильных ответов" id="f-correct">
+  <input type="hidden" name="Всего вопросов" id="f-total">
+  <input type="hidden" name="Процент" id="f-pct">
+  <input type="hidden" name="Оценка" id="f-mark">
+  <input type="hidden" name="_subject" value="Результат теста по физике">
+  <input type="hidden" name="_captcha" value="false">
+  <input type="hidden" name="_autoresponder" value="Результат получен">
+  <button type="submit" class="secondary" id="send-btn">Отправить результат учителю</button>
+  <p id="status"></p>
+</form>
+
+<script>
+const questions = [
+  { q: "Что такое поверхностное натяжение?", a: 0,
+    o: ["Сила, стягивающая поверхность жидкости и стремящаяся придать ей минимальную площадь",
+        "Сила, расширяющая жидкость до максимальной площади", "Сила тяжести, действующая на жидкость", "Сила трения между слоями жидкости"] },
+  { q: "В каких единицах измеряется коэффициент поверхностного натяжения?", a: 2,
+    o: ["Ньютон", "Паскаль", "Ньютон на метр (Н/м)", "Джоуль на килограмм"] },
+  { q: "Почему капля воды в невесомости принимает форму шара?", a: 0,
+    o: ["Из-за поверхностного натяжения, минимизирующего площадь поверхности", "Из-за силы тяжести", "Из-за атмосферного давления", "Из-за вязкости воды"] },
+  { q: "Что происходит с поверхностным натяжением воды при добавлении мыла?", a: 1,
+    o: ["Увеличивается", "Уменьшается (ПАВ снижают натяжение)", "Не меняется", "Сначала растёт, потом падает до нуля"] },
+  { q: "Какое агрегатное состояние имеет собственный объём, но не имеет собственной формы?", a: 2,
+    o: ["Твёрдое", "Газообразное", "Жидкое", "Плазма"] },
+  { q: "В каком агрегатном состоянии молекулы расположены наиболее упорядоченно и сохраняют и форму, и объём?", a: 0,
+    o: ["Твёрдое", "Жидкое", "Газообразное", "Во всех одинаково"] },
+  { q: "Как называется переход из твёрдого состояния сразу в газообразное?", a: 3,
+    o: ["Плавление", "Испарение", "Кристаллизация", "Сублимация (возгонка)"] },
+  { q: "При каком процессе жидкость переходит в пар со свободной поверхности?", a: 1,
+    o: ["Кипение", "Испарение", "Кристаллизация", "Конденсация"] },
+  { q: "Что такое критическая температура?", a: 2,
+    o: ["Температура кипения при нормальном давлении", "Температура плавления",
+        "Температура, выше которой жидкость не может существовать ни при каком давлении", "Температура, при которой исчезает поверхностное натяжение у всех жидкостей"] },
+  { q: "Как изменится поверхностное натяжение воды при нагревании?", a: 1,
+    o: ["Увеличится", "Уменьшится", "Не изменится", "Сначала увеличится, потом уменьшится"] },
+  { q: "Какое из утверждений о силах поверхностного натяжения верно?", a: 0,
+    o: ["Они направлены по касательной к поверхности и перпендикулярны линии на ней", "Они направлены внутрь жидкости под углом 45°", "Они направлены вертикально вверх", "Они направлены вдоль линии на поверхности"] },
+  { q: "Почему мелкие капли ртути имеют почти сферическую форму?", a: 0,
+    o: ["Из-за большого поверхностного натяжения ртути", "Из-за малой плотности ртути", "Из-за низкой температуры", "Из-за высокой вязкости"] },
+  { q: "Что такое смачивание?", a: 3,
+    o: ["Полное отталкивание жидкости от твёрдого тела", "Растворение твёрдого тела жидкостью",
+        "Увеличение поверхностного натяжения при контакте", "Явление, при котором жидкость растекается по твёрдой поверхности (силы притяжения к твёрдому телу велики)"] },
+  { q: "Какое агрегатное состояние не имеет ни собственной формы, ни собственного объёма?", a: 2,
+    o: ["Твёрдое", "Жидкое", "Газообразное", "Аморфное твёрдое"] },
+  { q: "От чего в первую очередь зависит коэффициент поверхностного натяжения жидкости?", a: 1,
+    o: ["От формы сосуда", "От рода жидкости и её температуры", "От объёма жидкости", "От высоты столба жидкости"] }
+];
+
+const quizEl = document.getElementById("quiz");
+questions.forEach((item, i) => {
+  const div = document.createElement("div");
+  div.className = "q";
+  div.innerHTML = `<h3>${i+1}. ${item.q}</h3>` + item.o.map((opt, k) =>
+    `<label><input type="radio" name="q${i}" value="${k}"> ${opt}</label>`).join("");
+  quizEl.appendChild(div);
+});
+
+function grade() {
+  const name = document.getElementById("name").value.trim();
+  if (!name) { alert("Сначала введи имя и фамилию — оно попадёт в отчёт учителю."); return; }
+
+  let correct = 0;
+  questions.forEach((item, i) => {
+    const sel = document.querySelector(`input[name="q${i}"]:checked`);
+    if (sel && Number(sel.value) === item.a) correct++;
+  });
+  const pct = Math.round(correct / questions.length * 100);
+  let mark;
+  if (pct >= 93) mark = 5;
+  else if (pct >= 73) mark = 4;
+  else if (pct >= 53) mark = 3;
+  else mark = 2;
+
+  const res = document.getElementById("result");
+  res.classList.remove("hidden");
+  res.innerHTML = `<h3>Результат</h3>
+    <p>Правильных ответов: <b>${correct}</b> из ${questions.length} (${pct}%)</p>
+    <p>Оценка: <b>${mark}</b> ${mark === 5 ? "— отлично" : mark === 4 ? "— хорошо" : mark === 3 ? "— удовлетворительно" : "— нужно повторить тему"}</p>`;
+
+  // Заполняем скрытую форму для учителя
+  document.getElementById("f-name").value = name;
+  document.getElementById("f-correct").value = correct;
+  document.getElementById("f-total").value = questions.length;
+  document.getElementById("f-pct").value = pct + "%";
+  document.getElementById("f-mark").value = mark;
+  document.getElementById("to-teacher").classList.remove("hidden");
+  document.getElementById("submit").disabled = true;
+}
+
+// После первой отправки FormConfirm: прячем кнопку, чтобы не слали повторно
+document.getElementById("to-teacher").addEventListener("submit", function () {
+  document.getElementById("status").textContent = "Отправляем… Письмо уйдёт на адрес учителя. Не закрывай страницу, пока не увидишь подтверждение FormSubmit.";
+  document.getElementById("send-btn").disabled = true;
+});
+</script>
+</body>
+</html>
